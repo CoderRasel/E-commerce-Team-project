@@ -3,31 +3,44 @@
 {% block page_title %}Hero Banners{% endblock %}
 
 {% block content %}
-<div class="flex justify-between items-center mb-5">
-    <p class="text-sm text-gray-500">Manage homepage slideable hero banners</p>
-    <a href="{% url 'dashboard:banner_add' %}" class="px-4 py-2 bg-brand hover:bg-brandHover text-white text-sm font-semibold rounded transition">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+    <p class="text-sm text-gray-500">Manage homepage carousel and side hero banners</p>
+    <a href="{% url 'dashboard:banner_add' %}" class="px-4 py-2 bg-brand hover:bg-brandHover text-white text-sm font-semibold rounded-lg transition text-center shadow-sm">
         <i class="fa-solid fa-plus mr-1.5"></i> Add Banner
     </a>
 </div>
 
 <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
     {% for banner in banners %}
-    <div class="bg-white rounded-lg border border-cardborder overflow-hidden">
-        {% if banner.image %}
-            <img src="{{ banner.image.url }}" alt="{{ banner.title }}" class="w-full h-44 object-cover">
-        {% else %}
-            <div class="w-full h-44 bg-brand flex flex-col items-center justify-center text-white p-4 text-center">
-                <p class="font-extrabold text-lg">{{ banner.title|default:"GORIBER BAZAR" }}</p>
-                <p class="text-xs opacity-90 mt-1">{{ banner.subtitle }}</p>
+    <div class="bg-white rounded-xl border border-cardborder overflow-hidden shadow-sm hover:shadow-md transition">
+        <div class="relative">
+            {% if banner.image %}
+                <img src="{{ banner.image.url }}" alt="{{ banner.title }}" class="w-full h-44 object-cover">
+            {% else %}
+                <div class="w-full h-44 bg-brand flex flex-col items-center justify-center text-white p-4 text-center">
+                    <p class="font-extrabold text-lg">{{ banner.title|default:"GORIBER BAZAR" }}</p>
+                    <p class="text-xs opacity-90 mt-1">{{ banner.subtitle }}</p>
+                </div>
+            {% endif %}
+            <div class="absolute top-3 left-3 flex items-center gap-1.5">
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-navdark/80 text-white backdrop-blur-sm">
+                    {{ banner.get_placement_display }}
+                </span>
+                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/90 text-navdark backdrop-blur-sm">
+                    #{{ banner.order }}
+                </span>
             </div>
-        {% endif %}
+        </div>
         <div class="p-4 flex items-center justify-between gap-3">
             <div class="min-w-0">
-                <p class="font-semibold text-sm truncate">{{ banner.title|default:"Untitled Banner" }}</p>
-                <p class="text-xs text-gray-500 truncate">{{ banner.subtitle|default:"—" }}</p>
+                <p class="font-bold text-sm text-navdark truncate">{{ banner.title|default:"Untitled Banner" }}</p>
+                <p class="text-xs text-gray-500 truncate">{{ banner.subtitle|default:"No subtitle" }}</p>
+                {% if banner.link %}
+                    <p class="text-[11px] text-brand font-mono truncate mt-0.5">{{ banner.link }}</p>
+                {% endif %}
             </div>
             <div class="flex items-center gap-3 shrink-0 text-sm">
-                <span class="px-2 py-0.5 rounded-full text-xs font-semibold {% if banner.is_active %}bg-green-100 text-green-700{% else %}bg-gray-100 text-gray-500{% endif %}">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold {% if banner.is_active %}bg-emerald-50 text-savegreen{% else %}bg-gray-100 text-gray-500{% endif %}">
                     {% if banner.is_active %}Active{% else %}Hidden{% endif %}
                 </span>
                 <a href="{% url 'dashboard:banner_edit' banner.id %}" class="text-blue-600 hover:underline font-medium">Edit</a>
@@ -39,7 +52,7 @@
         </div>
     </div>
     {% empty %}
-    <div class="col-span-full bg-white rounded-lg border border-cardborder p-10 text-center text-gray-400">
+    <div class="col-span-full bg-white rounded-xl border border-cardborder p-10 text-center text-gray-400 shadow-sm">
         No banners yet. Click <strong>Add Banner</strong> to create your first slide.
     </div>
     {% endfor %}

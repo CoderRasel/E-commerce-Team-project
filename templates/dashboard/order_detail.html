@@ -3,9 +3,28 @@
 {% block page_title %}Order {{ order.order_number }}{% endblock %}
 
 {% block content %}
+<div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+    <div class="flex items-center gap-2">
+        <span class="px-3 py-1 rounded-full text-xs font-semibold
+            {% if order.status == 'delivered' %}bg-green-100 text-green-700
+            {% elif order.status == 'cancelled' %}bg-red-100 text-red-700
+            {% elif order.status == 'shipped' %}bg-blue-100 text-blue-700
+            {% elif order.status == 'pending' %}bg-amber-100 text-amber-700
+            {% else %}bg-orange-100 text-brand{% endif %}">
+            Order: {{ order.get_status_display }}
+        </span>
+        <span class="px-3 py-1 rounded-full text-xs font-semibold {% if order.payment_status == 'paid' %}bg-green-100 text-green-700{% elif order.payment_status == 'failed' %}bg-red-100 text-red-700{% else %}bg-gray-100 text-gray-600{% endif %}">
+            Payment: {{ order.get_payment_status_display }}
+        </span>
+    </div>
+    <a href="{% url 'dashboard:order_list' %}" class="text-xs font-semibold text-gray-500 hover:text-brand transition">
+        ← Back to Orders
+    </a>
+</div>
+
 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
     <div class="lg:col-span-2 space-y-6">
-        <div class="bg-white rounded-lg border border-cardborder overflow-hidden">
+        <div class="bg-white rounded-xl border border-cardborder overflow-hidden shadow-sm">
             <div class="px-5 py-4 border-b border-cardborder">
                 <h2 class="text-sm font-bold text-navdark">Order Items</h2>
             </div>
@@ -22,10 +41,10 @@
                     <tbody class="divide-y divide-cardborder">
                         {% for item in items %}
                         <tr>
-                            <td class="px-5 py-3 font-medium">{{ item.product.name }}</td>
-                            <td class="px-5 py-3">{{ site.currency|default:"৳" }}{{ item.price }}</td>
-                            <td class="px-5 py-3">{{ item.quantity }}</td>
-                            <td class="px-5 py-3 text-right font-semibold">{% widthratio item.price 1 item.quantity %}</td>
+                            <td class="px-5 py-3.5 font-medium text-navdark">{{ item.product.name }}</td>
+                            <td class="px-5 py-3.5">{{ site.currency|default:"৳" }}{{ item.price }}</td>
+                            <td class="px-5 py-3.5">{{ item.quantity }}</td>
+                            <td class="px-5 py-3.5 text-right font-semibold">{{ site.currency|default:"৳" }}{% widthratio item.price 1 item.quantity %}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -34,11 +53,11 @@
             <div class="px-5 py-4 bg-gray-50 border-t border-cardborder text-sm space-y-1 text-right">
                 <p>Subtotal: <span class="font-semibold">{{ site.currency|default:"৳" }}{{ order.subtotal }}</span></p>
                 <p>Delivery Charge: <span class="font-semibold">{{ site.currency|default:"৳" }}{{ order.delivery_charge }}</span></p>
-                <p class="text-base font-bold text-brand">Total: {{ site.currency|default:"৳" }}{{ order.total }}</p>
+                <p class="text-base font-extrabold text-brand pt-1">Total: {{ site.currency|default:"৳" }}{{ order.total }}</p>
             </div>
         </div>
 
-        <div class="bg-white rounded-lg border border-cardborder overflow-hidden">
+        <div class="bg-white rounded-xl border border-cardborder overflow-hidden shadow-sm">
             <div class="px-5 py-4 border-b border-cardborder">
                 <h2 class="text-sm font-bold text-navdark">Payment Information</h2>
             </div>
@@ -46,7 +65,7 @@
                 <p><span class="text-gray-500">Method:</span> <span class="font-semibold">{{ order.payment_method }}</span></p>
                 <p><span class="text-gray-500">Status:</span> <span class="font-semibold">{{ order.get_payment_status_display }}</span></p>
                 {% if payments %}
-                <div class="pt-3 mt-3 border-t border-cardborder">
+                <div class="pt-3 mt-3 border-t border-cardborder overflow-x-auto">
                     <table class="w-full text-left text-xs">
                         <thead class="text-gray-500 uppercase border-b">
                             <tr>
@@ -75,14 +94,14 @@
         </div>
     </div>
 
-    <div class="bg-white rounded-lg border border-cardborder p-5 h-fit">
+    <div class="bg-white rounded-xl border border-cardborder p-5 h-fit shadow-sm">
         <h2 class="text-sm font-bold text-navdark mb-4">Manage Order & Customer</h2>
         <form method="POST" class="space-y-4">
             {% csrf_token %}
 
             <div>
                 <label class="block text-xs font-semibold text-gray-600 mb-1">Order Status</label>
-                <select name="status" class="w-full rounded border border-cardborder bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand">
+                <select name="status" class="w-full rounded-lg border border-cardborder bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand">
                     {% for value, label in status_choices %}
                     <option value="{{ value }}" {% if order.status == value %}selected{% endif %}>{{ label }}</option>
                     {% endfor %}
@@ -91,7 +110,7 @@
 
             <div>
                 <label class="block text-xs font-semibold text-gray-600 mb-1">Payment Status</label>
-                <select name="payment_status" class="w-full rounded border border-cardborder bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand">
+                <select name="payment_status" class="w-full rounded-lg border border-cardborder bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand">
                     {% for value, label in payment_status_choices %}
                     <option value="{{ value }}" {% if order.payment_status == value %}selected{% endif %}>{{ label }}</option>
                     {% endfor %}
@@ -101,28 +120,25 @@
             <div>
                 <label class="block text-xs font-semibold text-gray-600 mb-1">Customer Name</label>
                 <input type="text" name="full_name" value="{{ order.full_name }}" required
-                       class="w-full rounded border border-cardborder bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand">
+                       class="w-full rounded-lg border border-cardborder bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand">
             </div>
 
             <div>
                 <label class="block text-xs font-semibold text-gray-600 mb-1">Phone</label>
                 <input type="text" name="phone" value="{{ order.phone }}" required
-                       class="w-full rounded border border-cardborder bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand">
+                       class="w-full rounded-lg border border-cardborder bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand">
             </div>
 
             <div>
                 <label class="block text-xs font-semibold text-gray-600 mb-1">Address</label>
                 <textarea name="address" rows="3" required
-                          class="w-full rounded border border-cardborder bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand">{{ order.address }}</textarea>
+                          class="w-full rounded-lg border border-cardborder bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand">{{ order.address }}</textarea>
             </div>
 
-            <button type="submit" class="w-full py-2.5 bg-brand hover:bg-brandHover text-white text-sm font-semibold rounded transition">
+            <button type="submit" class="w-full py-2.5 bg-brand hover:bg-brandHover text-white text-sm font-semibold rounded-lg transition shadow-sm">
                 Save Changes
             </button>
         </form>
-        <a href="{% url 'dashboard:order_list' %}" class="block text-center text-xs font-semibold text-gray-500 hover:text-brand mt-4">
-            ← Back to Orders
-        </a>
     </div>
 </div>
 {% endblock %}

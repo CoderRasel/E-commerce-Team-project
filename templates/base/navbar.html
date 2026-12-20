@@ -37,6 +37,33 @@
             {% empty %}
                 <li class="py-3"><a href="{% url 'catalog:category_list' %}" class="hover:text-brand transition">All Products</a></li>
             {% endfor %}
+
+            {% if has_more_categories %}
+            <li class="relative group py-3">
+                <button
+                    type="button"
+                    class="inline-flex items-center gap-1 whitespace-nowrap text-brand font-semibold hover:text-brandHover transition-colors"
+                >
+                    <span>View All Categories</span>
+                    <i class="fa-solid fa-chevron-down text-[9px] opacity-90 group-hover:rotate-180 transition-transform duration-200"></i>
+                </button>
+
+                <div class="absolute right-0 top-full pt-0.5 hidden group-hover:block min-w-[220px] z-50">
+                    <ul class="bg-white text-[#333333] rounded-md shadow-lg border border-cardborder py-1.5 max-h-80 overflow-y-auto">
+                        {% for cat in more_categories %}
+                        <li>
+                            <a
+                                href="{{ cat.get_absolute_url|default:cat.url|default:'#' }}"
+                                class="block px-4 py-2 text-[13px] hover:bg-orange-50 hover:text-brand transition {% if current_category and current_category.slug == cat.slug %}text-brand font-semibold bg-orange-50/50{% endif %}"
+                            >
+                                {{ cat.name }}
+                            </a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </li>
+            {% endif %}
         </ul>
     </div>
 </nav>
@@ -59,7 +86,7 @@
         <a href="{% url 'catalog:category_list' %}" class="block px-4 py-3 text-[14px] font-semibold text-gray-800 hover:text-brand">
             All Products
         </a>
-        {% for cat in nav_categories %}
+        {% for cat in all_categories|default:nav_categories %}
         <div class="mobile-cat-item">
             {% if cat.children %}
                 <div class="flex items-center justify-between px-4 py-3">

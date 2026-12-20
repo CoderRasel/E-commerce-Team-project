@@ -3,14 +3,18 @@
 {% block page_title %}Products{% endblock %}
 
 {% block content %}
-<div class="flex justify-between items-center mb-5">
-    <p class="text-sm text-gray-500">Manage inventory, pricing, and images</p>
-    <a href="{% url 'dashboard:product_add' %}" class="px-4 py-2 bg-brand hover:bg-brandHover text-white text-sm font-semibold rounded transition">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+    <div class="relative w-full sm:w-72">
+        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+        <input type="text" id="tableSearch" placeholder="Search products or category..."
+               class="w-full pl-8 pr-3 py-2 text-sm bg-white border border-cardborder rounded-lg focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand">
+    </div>
+    <a href="{% url 'dashboard:product_add' %}" class="px-4 py-2 bg-brand hover:bg-brandHover text-white text-sm font-semibold rounded-lg transition text-center shadow-sm">
         <i class="fa-solid fa-plus mr-1.5"></i> Add Product
     </a>
 </div>
 
-<div class="bg-white rounded-lg border border-cardborder overflow-x-auto">
+<div class="bg-white rounded-xl border border-cardborder overflow-x-auto shadow-sm">
     <table class="w-full text-left text-sm">
         <thead class="bg-gray-50 border-b border-cardborder text-xs uppercase text-gray-500">
             <tr>
@@ -24,32 +28,36 @@
         </thead>
         <tbody class="divide-y divide-cardborder">
             {% for product in products %}
-            <tr class="hover:bg-gray-50">
-                <td class="px-5 py-3 flex items-center gap-3">
+            <tr class="hover:bg-gray-50 transition data-row">
+                <td class="px-5 py-3.5 flex items-center gap-3">
                     {% if product.image %}
-                        <img src="{{ product.image.url }}" alt="{{ product.name }}" class="w-10 h-10 rounded object-cover border">
+                        <img src="{{ product.image.url }}" alt="{{ product.name }}" class="w-10 h-10 rounded-lg object-cover border border-cardborder shrink-0">
                     {% else %}
-                        <div class="w-10 h-10 rounded bg-gray-100 flex items-center justify-center text-gray-400">
+                        <div class="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400 shrink-0">
                             <i class="fa-solid fa-image"></i>
                         </div>
                     {% endif %}
-                    <span class="font-semibold">{{ product.name }}</span>
+                    <span class="font-semibold text-navdark">{{ product.name }}</span>
                 </td>
-                <td class="px-5 py-3 text-gray-600">{{ product.category.name }}</td>
-                <td class="px-5 py-3 font-medium">{{ site.currency|default:"৳" }}{{ product.price }}</td>
-                <td class="px-5 py-3">
-                    <span class="px-2 py-0.5 text-xs font-semibold rounded-full {% if product.stock > 0 %}bg-green-100 text-green-700{% else %}bg-red-100 text-red-700{% endif %}">
-                        {{ product.stock }}
-                    </span>
-                </td>
-                <td class="px-5 py-3">
-                    {% if product.is_active %}
-                        <span class="text-xs font-semibold text-savegreen">Active</span>
+                <td class="px-5 py-3.5 text-gray-600">{{ product.category.name }}</td>
+                <td class="px-5 py-3.5 font-semibold">{{ site.currency|default:"৳" }}{{ product.price }}</td>
+                <td class="px-5 py-3.5">
+                    {% if product.stock == 0 %}
+                        <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-red-100 text-red-700">Out of stock</span>
+                    {% elif product.stock <= 5 %}
+                        <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-100 text-amber-700">{{ product.stock }} low</span>
                     {% else %}
-                        <span class="text-xs font-semibold text-gray-400">Hidden</span>
+                        <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-green-100 text-green-700">{{ product.stock }}</span>
                     {% endif %}
                 </td>
-                <td class="px-5 py-3 text-right space-x-3">
+                <td class="px-5 py-3.5">
+                    {% if product.is_active %}
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-savegreen">Active</span>
+                    {% else %}
+                        <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-gray-100 text-gray-500">Hidden</span>
+                    {% endif %}
+                </td>
+                <td class="px-5 py-3.5 text-right space-x-3 whitespace-nowrap">
                     <a href="{% url 'dashboard:product_edit' product.id %}" class="text-blue-600 hover:underline font-medium">Edit</a>
                     <form method="POST" action="{% url 'dashboard:product_delete' product.id %}" class="inline" onsubmit="return confirm('Delete this product?');">
                         {% csrf_token %}
@@ -59,10 +67,31 @@
             </tr>
             {% empty %}
             <tr>
-                <td colspan="6" class="px-5 py-8 text-center text-gray-400">No products found.</td>
+                <td colspan="6" class="px-5 py-10 text-center text-gray-400">No products found.</td>
             </tr>
             {% endfor %}
+            <tr id="noResultsRow" class="hidden">
+                <td colspan="6" class="px-5 py-10 text-center text-gray-400">No matching products found.</td>
+            </tr>
         </tbody>
     </table>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const searchInput = document.getElementById('tableSearch');
+    const rows = document.querySelectorAll('.data-row');
+    const noResults = document.getElementById('noResultsRow');
+    searchInput?.addEventListener('input', (e) => {
+        const q = e.target.value.toLowerCase().trim();
+        let visible = 0;
+        rows.forEach(row => {
+            const match = row.textContent.toLowerCase().includes(q);
+            row.classList.toggle('hidden', !match);
+            if (match) visible++;
+        });
+        noResults?.classList.toggle('hidden', visible > 0 || rows.length === 0);
+    });
+</script>
 {% endblock %}
