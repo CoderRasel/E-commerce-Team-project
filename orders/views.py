@@ -28,7 +28,7 @@ TRACKING_STEPS = (
     (Order.Status.CONFIRMED, "Confirmed"),
     (Order.Status.PROCESSING, "Processing"),
     (Order.Status.SHIPPED, "Shipped"),
-    (Order.Status.DELIVERED, "Delivered"),q
+    (Order.Status.DELIVERED, "Delivered"),
 )
 
 
