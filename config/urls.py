@@ -20,7 +20,7 @@ from django.contrib import admin
 from django.urls import include, path
 
 urlpatterns = [
-    path('admin/', include('dashboard.urls')),
+    path('admin/',include('dashboard.urls')),
     path('django-admin/', admin.site.urls),
     path('', include('home.urls')),
     path('',include('catalog.urls')),
@@ -29,7 +29,7 @@ urlpatterns = [
     path("payments/", include("payments.urls")),
     path('',include('accounts.urls')),
     path('',include('orders.urls')),
-    path('',include('dashboard.urls')),
+    
     
 ]
 
