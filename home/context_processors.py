@@ -4,6 +4,8 @@ from django.db.models import DecimalField, ExpressionWrapper, F, Sum
 
 
 def site_settings(request):
+    from catalog.models import Category
+
     site = {
         "name": "GORIBER BAZAR",
         "tagline_short": "Safe & Reliable Food",
@@ -25,71 +27,20 @@ def site_settings(request):
         "payment_verifier": "SSLCOMMERZ",
     }
 
-    nav_categories = [
-        {"name": "Offer Zone", "slug": "offer-zone", "url": "/category/offer-zone/"},
-        {"name": "Combos", "slug": "combos", "url": "/category/combos/"},
+    # Fetch all categories from database (no show_in_nav field required)
+    all_db_categories = list(Category.objects.all().order_by("id"))
+    all_categories = [
         {
-            "name": "Honey",
-            "slug": "honey",
-            "url": "/category/honey/",
-            "children": [
-                {"name": "Sundarban Honey", "slug": "sundarban-honey", "url": "/category/sundarban-honey/"},
-                {"name": "Black Seed Honey", "slug": "black-seed-honey", "url": "/category/black-seed-honey/"},
-                {"name": "Lychee Honey", "slug": "lychee-honey", "url": "/category/lychee-honey/"},
-            ],
-        },
-        {"name": "Oil & Ghee", "slug": "oil-ghee", "url": "/category/oil-ghee/"},
-        {"name": "Gurr", "slug": "gurr", "url": "/category/gurr/"},
-        {
-            "name": "Dates",
-            "slug": "dates",
-            "url": "/category/dates/",
-            "children": [
-                {"name": "Ajwa Dates", "slug": "ajwa-dates", "url": "/category/ajwa-dates/"},
-                {"name": "Medjool Dates", "slug": "medjool-dates", "url": "/category/medjool-dates/"},
-            ],
-        },
-        {
-            "name": "Spices",
-            "slug": "spices",
-            "url": "/category/spices/",
-            "children": [
-                {"name": "Whole Spices", "slug": "whole-spices", "url": "/category/whole-spices/"},
-                {"name": "Basic Spices", "slug": "basic-spices", "url": "/category/basic-spices/"},
-                {"name": "Mixed Spices", "slug": "mixed-spices", "url": "/category/mixed-spices/"},
-            ],
-        },
-        {
-            "name": "Nuts & Seeds",
-            "slug": "nuts-seeds",
-            "url": "/category/nuts-seeds/",
-            "children": [
-                {"name": "Cashew & Almond", "slug": "cashew-almond", "url": "/category/cashew-almond/"},
-                {"name": "Chia & Flax Seeds", "slug": "chia-flax", "url": "/category/chia-flax/"},
-            ],
-        },
-        {
-            "name": "Beverage",
-            "slug": "beverage",
-            "url": "/category/beverage/",
-            "children": [
-                {"name": "Organic Tea", "slug": "organic-tea", "url": "/category/organic-tea/"},
-                {"name": "Coffee", "slug": "coffee", "url": "/category/coffee/"},
-            ],
-        },
-        {"name": "Rice", "slug": "rice", "url": "/category/rice/"},
-        {
-            "name": "Flours & Lentils",
-            "slug": "flours-lentils",
-            "url": "/category/flours-lentils/",
-            "children": [
-                {"name": "Dal & Lentils", "slug": "dal-lentils", "url": "/category/dal-lentils/"},
-            ],
-        },
-        {"name": "Certified", "slug": "certified", "url": "/category/certified/"},
-        {"name": "Pickle", "slug": "pickle", "url": "/category/pickle/"},
-        {"name": "Tabaya", "slug": "tabaya", "url": "/category/tabaya/"},
+            "name": cat.name,
+            "slug": cat.slug,
+            "url": f"/category/{cat.slug}/",
+        }
+        for cat in all_db_categories
     ]
+
+    # Show first 14 categories in navbar (plus "All Products" = 15 items total)
+    nav_categories = all_categories[:14]
+    has_more_categories = len(all_categories) > 14
 
     cart_count = 0
     cart_total = Decimal("0.00")
@@ -131,6 +82,8 @@ def site_settings(request):
     return {
         "site": site,
         "nav_categories": nav_categories,
+        "all_categories": all_categories,
+        "has_more_categories": has_more_categories,
         "cart_count": cart_count,
         "cart_total": cart_total,
     }

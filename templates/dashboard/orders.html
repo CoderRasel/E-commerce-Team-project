@@ -3,20 +3,28 @@
 {% block page_title %}Orders{% endblock %}
 
 {% block content %}
-<div class="flex flex-wrap gap-2 mb-5">
-    <a href="{% url 'dashboard:order_list' %}"
-       class="px-3 py-1.5 rounded text-xs font-semibold border transition {% if not status_filter %}bg-navdark text-white border-navdark{% else %}bg-white text-gray-600 border-cardborder hover:border-brand{% endif %}">
-        All
-    </a>
-    {% for value, label in status_choices %}
-    <a href="?status={{ value }}"
-       class="px-3 py-1.5 rounded text-xs font-semibold border transition {% if status_filter == value %}bg-brand text-white border-brand{% else %}bg-white text-gray-600 border-cardborder hover:border-brand{% endif %}">
-        {{ label }}
-    </a>
-    {% endfor %}
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-5">
+    <div class="flex flex-wrap gap-2">
+        <a href="{% url 'dashboard:order_list' %}"
+           class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition {% if not status_filter %}bg-navdark text-white border-navdark{% else %}bg-white text-gray-600 border-cardborder hover:border-brand{% endif %}">
+            All
+        </a>
+        {% for value, label in status_choices %}
+        <a href="?status={{ value }}"
+           class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition {% if status_filter == value %}bg-brand text-white border-brand{% else %}bg-white text-gray-600 border-cardborder hover:border-brand{% endif %}">
+            {{ label }}
+        </a>
+        {% endfor %}
+    </div>
+
+    <div class="relative w-full md:w-64">
+        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+        <input type="text" id="tableSearch" placeholder="Search order #, name, phone..."
+               class="w-full pl-8 pr-3 py-1.5 text-sm bg-white border border-cardborder rounded-lg focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand">
+    </div>
 </div>
 
-<div class="bg-white rounded-lg border border-cardborder overflow-x-auto">
+<div class="bg-white rounded-xl border border-cardborder overflow-x-auto shadow-sm">
     <table class="w-full text-left text-sm">
         <thead class="bg-gray-50 border-b border-cardborder text-xs uppercase text-gray-500">
             <tr>
@@ -31,31 +39,57 @@
         </thead>
         <tbody class="divide-y divide-cardborder">
             {% for order in orders %}
-            <tr class="hover:bg-gray-50">
-                <td class="px-5 py-3 font-semibold">{{ order.order_number }}</td>
-                <td class="px-5 py-3">{{ order.full_name }}</td>
-                <td class="px-5 py-3 text-gray-600">{{ order.phone }}</td>
-                <td class="px-5 py-3 font-semibold">{{ site.currency|default:"৳" }}{{ order.total }}</td>
-                <td class="px-5 py-3">
-                    <span class="px-2 py-0.5 rounded-full text-xs font-semibold {% if order.payment_status == 'paid' %}bg-green-100 text-green-700{% elif order.payment_status == 'failed' %}bg-red-100 text-red-700{% else %}bg-gray-100 text-gray-700{% endif %}">
+            <tr class="hover:bg-gray-50 transition data-row">
+                <td class="px-5 py-3.5 font-semibold text-navdark">{{ order.order_number }}</td>
+                <td class="px-5 py-3.5">{{ order.full_name }}</td>
+                <td class="px-5 py-3.5 text-gray-600">{{ order.phone }}</td>
+                <td class="px-5 py-3.5 font-semibold">{{ site.currency|default:"৳" }}{{ order.total }}</td>
+                <td class="px-5 py-3.5">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold {% if order.payment_status == 'paid' %}bg-green-100 text-green-700{% elif order.payment_status == 'failed' %}bg-red-100 text-red-700{% else %}bg-gray-100 text-gray-600{% endif %}">
                         {{ order.get_payment_status_display }}
                     </span>
                 </td>
-                <td class="px-5 py-3">
-                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-orange-100 text-brand">
+                <td class="px-5 py-3.5">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold
+                        {% if order.status == 'delivered' %}bg-green-100 text-green-700
+                        {% elif order.status == 'cancelled' %}bg-red-100 text-red-700
+                        {% elif order.status == 'shipped' %}bg-blue-100 text-blue-700
+                        {% elif order.status == 'pending' %}bg-amber-100 text-amber-700
+                        {% else %}bg-orange-100 text-brand{% endif %}">
                         {{ order.get_status_display }}
                     </span>
                 </td>
-                <td class="px-5 py-3 text-right">
-                    <a href="{% url 'dashboard:order_detail' order.pk %}" class="text-brand font-semibold hover:underline">View</a>
+                <td class="px-5 py-3.5 text-right">
+                    <a href="{% url 'dashboard:order_detail' order.pk %}" class="text-brand font-semibold hover:underline">Manage</a>
                 </td>
             </tr>
             {% empty %}
             <tr>
-                <td colspan="7" class="px-5 py-8 text-center text-gray-400">No orders found.</td>
+                <td colspan="7" class="px-5 py-10 text-center text-gray-400">No orders found.</td>
             </tr>
             {% endfor %}
+            <tr id="noResultsRow" class="hidden">
+                <td colspan="7" class="px-5 py-10 text-center text-gray-400">No matching orders found.</td>
+            </tr>
         </tbody>
     </table>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const searchInput = document.getElementById('tableSearch');
+    const rows = document.querySelectorAll('.data-row');
+    const noResults = document.getElementById('noResultsRow');
+    searchInput?.addEventListener('input', (e) => {
+        const q = e.target.value.toLowerCase().trim();
+        let visible = 0;
+        rows.forEach(row => {
+            const match = row.textContent.toLowerCase().includes(q);
+            row.classList.toggle('hidden', !match);
+            if (match) visible++;
+        });
+        noResults?.classList.toggle('hidden', visible > 0 || rows.length === 0);
+    });
+</script>
 {% endblock %}

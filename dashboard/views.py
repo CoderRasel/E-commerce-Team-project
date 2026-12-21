@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError
-from django.db.models import ProtectedError, Sum
+from django.db.models import Count, ProtectedError, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 
@@ -19,7 +19,10 @@ LOGIN_URL = "/django-admin/login/"
 
 
 def render_admin(request, template_name, context=None):
-    data = {"nav_categories": Category.objects.all().order_by("name")}
+    data = {
+        "nav_categories": Category.objects.all().order_by("name"),
+        "pending_orders_count": Order.objects.filter(status=Order.Status.PENDING).count(),
+    }
     if context:
         data.update(context)
     return render(request, template_name, data)
@@ -29,17 +32,21 @@ def render_admin(request, template_name, context=None):
 def dashboard_home(request):
     total_products = Product.objects.count()
     total_orders = Order.objects.count()
+    pending_orders = Order.objects.filter(status=Order.Status.PENDING).count()
+    low_stock_products = Product.objects.filter(stock__lte=5).count()
     total_customers = User.objects.filter(is_staff=False).count()
     total_sales = (
         Order.objects.exclude(status=Order.Status.CANCELLED)
         .aggregate(amount=Sum("total"))["amount"]
         or 0
     )
-    recent_orders = Order.objects.select_related("user").order_by("-id")[:6]
+    recent_orders = Order.objects.select_related("user").order_by("-id")[:8]
 
     context = {
         "total_products": total_products,
         "total_orders": total_orders,
+        "pending_orders": pending_orders,
+        "low_stock_products": low_stock_products,
         "total_customers": total_customers,
         "total_sales": total_sales,
         "recent_orders": recent_orders,
@@ -145,7 +152,7 @@ def banner_delete(request, pk):
 
 @staff_member_required(login_url=LOGIN_URL)
 def category_list(request):
-    categories = Category.objects.all()
+    categories = Category.objects.annotate(product_count=Count("products")).order_by("name")
     return render_admin(request, "dashboard/categories.html", {"categories": categories})
 
 

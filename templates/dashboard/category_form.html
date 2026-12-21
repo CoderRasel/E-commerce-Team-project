@@ -3,41 +3,72 @@
 {% block page_title %}{{ title }}{% endblock %}
 
 {% block content %}
-<div class="max-w-xl bg-white rounded-lg border border-cardborder p-6">
+<div class="max-w-xl bg-white rounded-xl border border-cardborder p-6 shadow-sm">
     <form method="POST" enctype="multipart/form-data" class="space-y-4">
         {% csrf_token %}
 
         <div>
             <label class="block text-xs font-semibold text-gray-600 mb-1">Category Name</label>
-            <input type="text" name="name" value="{{ category.name|default:'' }}" required
+            <input type="text" id="nameInput" name="name" value="{{ category.name|default:'' }}" required
                    placeholder="e.g. Fresh Vegetables"
-                   class="w-full rounded border border-cardborder bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand">
+                   class="w-full rounded-lg border border-cardborder bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand">
         </div>
 
         <div>
             <label class="block text-xs font-semibold text-gray-600 mb-1">Slug <span class="text-gray-400 font-normal">(auto-generated if empty)</span></label>
-            <input type="text" name="slug" value="{{ category.slug|default:'' }}"
+            <input type="text" id="slugInput" name="slug" value="{{ category.slug|default:'' }}"
                    placeholder="e.g. fresh-vegetables"
-                   class="w-full rounded border border-cardborder bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand">
+                   class="w-full rounded-lg border border-cardborder bg-white px-3 py-2 text-sm font-mono focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand">
         </div>
 
         <div>
             <label class="block text-xs font-semibold text-gray-600 mb-1">Image</label>
-            {% if category.image %}
-                <img src="{{ category.image.url }}" alt="{{ category.name }}" class="w-20 h-20 object-cover rounded border mb-2">
-            {% endif %}
-            <input type="file" name="image" accept="image/*"
-                   class="w-full rounded border border-cardborder bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none">
+            <img id="imagePreview"
+                 src="{% if category.image %}{{ category.image.url }}{% endif %}"
+                 alt="Preview"
+                 class="w-24 h-24 object-cover rounded-lg border border-cardborder mb-2 {% if not category.image %}hidden{% endif %}">
+            <input type="file" id="imageInput" name="image" accept="image/*"
+                   class="w-full rounded-lg border border-cardborder bg-white px-3 py-2 text-sm focus:border-brand focus:outline-none">
         </div>
 
         <div class="flex gap-3 pt-2">
-            <button type="submit" class="px-5 py-2 bg-brand hover:bg-brandHover text-white text-sm font-semibold rounded transition">
+            <button type="submit" class="px-5 py-2 bg-brand hover:bg-brandHover text-white text-sm font-semibold rounded-lg transition shadow-sm">
                 Save Category
             </button>
-            <a href="{% url 'dashboard:category_list' %}" class="px-5 py-2 bg-gray-200 hover:bg-gray-300 text-sm font-medium rounded transition">
+            <a href="{% url 'dashboard:category_list' %}" class="px-5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-sm font-medium rounded-lg transition">
                 Cancel
             </a>
         </div>
     </form>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const nameInput = document.getElementById('nameInput');
+    const slugInput = document.getElementById('slugInput');
+    let slugEdited = slugInput.value.trim().length > 0;
+
+    slugInput?.addEventListener('input', () => { slugEdited = true; });
+    nameInput?.addEventListener('input', () => {
+        if (!slugEdited) {
+            slugInput.value = nameInput.value
+                .toLowerCase()
+                .trim()
+                .replace(/[^a-z0-9\s-]/g, '')
+                .replace(/\s+/g, '-')
+                .replace(/-+/g, '-');
+        }
+    });
+
+    const imageInput = document.getElementById('imageInput');
+    const imagePreview = document.getElementById('imagePreview');
+    imageInput?.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            imagePreview.src = URL.createObjectURL(file);
+            imagePreview.classList.remove('hidden');
+        }
+    });
+</script>
 {% endblock %}

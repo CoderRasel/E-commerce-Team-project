@@ -3,37 +3,47 @@
 {% block page_title %}Categories{% endblock %}
 
 {% block content %}
-<div class="flex justify-between items-center mb-5">
-    <p class="text-sm text-gray-500">Manage all product categories</p>
-    <a href="{% url 'dashboard:category_add' %}" class="px-4 py-2 bg-brand hover:bg-brandHover text-white text-sm font-semibold rounded transition">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+    <div class="relative w-full sm:w-72">
+        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs"></i>
+        <input type="text" id="tableSearch" placeholder="Search categories..."
+               class="w-full pl-8 pr-3 py-2 text-sm bg-white border border-cardborder rounded-lg focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand">
+    </div>
+    <a href="{% url 'dashboard:category_add' %}" class="px-4 py-2 bg-brand hover:bg-brandHover text-white text-sm font-semibold rounded-lg transition text-center shadow-sm">
         <i class="fa-solid fa-plus mr-1.5"></i> Add Category
     </a>
 </div>
 
-<div class="bg-white rounded-lg border border-cardborder overflow-x-auto">
-    <table class="w-full text-left text-sm">
+<div class="bg-white rounded-xl border border-cardborder overflow-x-auto shadow-sm">
+    <table class="w-full text-left text-sm" id="dataTable">
         <thead class="bg-gray-50 border-b border-cardborder text-xs uppercase text-gray-500">
             <tr>
                 <th class="px-5 py-3">Category</th>
                 <th class="px-5 py-3">Slug</th>
+                <th class="px-5 py-3">Products</th>
                 <th class="px-5 py-3 text-right">Actions</th>
             </tr>
         </thead>
         <tbody class="divide-y divide-cardborder">
             {% for category in categories %}
-            <tr class="hover:bg-gray-50">
-                <td class="px-5 py-3 flex items-center gap-3">
+            <tr class="hover:bg-gray-50 transition data-row">
+                <td class="px-5 py-3.5 flex items-center gap-3">
                     {% if category.image %}
-                        <img src="{{ category.image.url }}" alt="{{ category.name }}" class="w-10 h-10 rounded object-cover border">
+                        <img src="{{ category.image.url }}" alt="{{ category.name }}" class="w-10 h-10 rounded-lg object-cover border border-cardborder shrink-0">
                     {% else %}
-                        <div class="w-10 h-10 rounded bg-gray-100 flex items-center justify-center text-gray-400">
+                        <div class="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400 shrink-0">
                             <i class="fa-solid fa-tag"></i>
                         </div>
                     {% endif %}
-                    <span class="font-semibold">{{ category.name }}</span>
+                    <span class="font-semibold text-navdark">{{ category.name }}</span>
                 </td>
-                <td class="px-5 py-3 text-gray-500">{{ category.slug }}</td>
-                <td class="px-5 py-3 text-right space-x-3">
+                <td class="px-5 py-3.5 text-gray-500 font-mono text-xs">{{ category.slug }}</td>
+                <td class="px-5 py-3.5">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold {% if category.product_count > 0 %}bg-blue-50 text-blue-700{% else %}bg-gray-100 text-gray-500{% endif %}">
+                        {{ category.product_count|default:0 }} items
+                    </span>
+                </td>
+                <td class="px-5 py-3.5 text-right space-x-3 whitespace-nowrap">
                     <a href="{% url 'dashboard:category_edit' category.id %}" class="text-blue-600 hover:underline font-medium">Edit</a>
                     <form method="POST" action="{% url 'dashboard:category_delete' category.id %}" class="inline" onsubmit="return confirm('Delete this category?');">
                         {% csrf_token %}
@@ -43,10 +53,31 @@
             </tr>
             {% empty %}
             <tr>
-                <td colspan="3" class="px-5 py-8 text-center text-gray-400">No categories found.</td>
+                <td colspan="4" class="px-5 py-10 text-center text-gray-400">No categories found.</td>
             </tr>
             {% endfor %}
+            <tr id="noResultsRow" class="hidden">
+                <td colspan="4" class="px-5 py-10 text-center text-gray-400">No matching categories found.</td>
+            </tr>
         </tbody>
     </table>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const searchInput = document.getElementById('tableSearch');
+    const rows = document.querySelectorAll('.data-row');
+    const noResults = document.getElementById('noResultsRow');
+    searchInput?.addEventListener('input', (e) => {
+        const q = e.target.value.toLowerCase().trim();
+        let visible = 0;
+        rows.forEach(row => {
+            const match = row.textContent.toLowerCase().includes(q);
+            row.classList.toggle('hidden', !match);
+            if (match) visible++;
+        });
+        noResults?.classList.toggle('hidden', visible > 0 || rows.length === 0);
+    });
+</script>
 {% endblock %}
