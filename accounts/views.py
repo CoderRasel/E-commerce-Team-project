@@ -1,6 +1,7 @@
 
 import secrets
 from datetime import timedelta
+from decimal import Decimal
 
 from django.conf import settings
 from django.contrib import messages
@@ -16,10 +17,14 @@ from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.mail import send_mail
+from django.db.models import Count, Q, Sum
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
+
+from cart.models import CartItem
+from orders.models import Order
 
 from .models import OTP, Profile
 
@@ -128,9 +133,6 @@ def verify_otp(user, entered_code, purpose):
 # LOGIN PAGE
 # ====================================
 def login(request):
-    if request.user.is_authenticated:
-        return redirect("profile")
-
     if request.method == "POST":
         username_or_email = request.POST.get("username", "").strip()
         password = request.POST.get("password", "")
@@ -162,14 +164,14 @@ def login(request):
             messages.success(request, f"Welcome back, {user.username}!")
 
             next_url = request.POST.get("next") or request.GET.get("next")
-            if next_url and url_has_allowed_host_and_scheme(
+            if not user.is_staff and next_url and url_has_allowed_host_and_scheme(
                 next_url,
                 allowed_hosts={request.get_host()},
                 require_https=request.is_secure(),
             ):
                 return redirect(next_url)
 
-            return redirect("profile")
+            return redirect("dashboard:home" if user.is_staff else "profile")
 
         messages.error(request, "Invalid username/email or password.")
 
@@ -398,7 +400,36 @@ def profile(request):
         messages.success(request, "Profile updated successfully!")
         return redirect("profile")
 
-    orders = request.user.orders.prefetch_related("items__product").all()
+    user_orders = request.user.orders
+    order_stats = user_orders.aggregate(
+        orders_count=Count("pk"),
+        running_orders=Count(
+            "pk",
+            filter=Q(
+                status__in=(
+                    Order.Status.PENDING,
+                    Order.Status.CONFIRMED,
+                    Order.Status.PROCESSING,
+                    Order.Status.SHIPPED,
+                )
+            ),
+        ),
+        cancelled_orders=Count(
+            "pk",
+            filter=Q(status=Order.Status.CANCELLED),
+        ),
+        paid_amount=Sum(
+            "total",
+            filter=Q(payment_status=Order.PaymentStatus.PAID),
+        ),
+    )
+    cart_items_count = (
+        CartItem.objects.filter(cart__user=request.user).aggregate(
+            quantity=Sum("quantity")
+        )["quantity"]
+        or 0
+    )
+    orders = user_orders.prefetch_related("items__product").all()
 
     return render(
         request,
@@ -406,6 +437,11 @@ def profile(request):
         {
             "profile": profile,
             "orders": orders,
+            "total_orders_count": order_stats["orders_count"],
+            "running_orders_count": order_stats["running_orders"],
+            "cancelled_orders_count": order_stats["cancelled_orders"],
+            "cart_items_count": cart_items_count,
+            "amount_spent": order_stats["paid_amount"] or Decimal("0.00"),
         },
     )
 

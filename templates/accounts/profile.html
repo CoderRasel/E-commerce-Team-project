@@ -249,7 +249,7 @@
                     <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
                         <div class="gb-stat-card gb-card-1 flex items-center justify-between rounded-xl px-6 py-7">
                             <div>
-                                <p class="text-3xl font-bold text-gray-900">{{ orders|length|default:"0" }}</p>
+                                <p class="text-3xl font-bold text-gray-900">{{ total_orders_count|default:"0" }}</p>
                                 <p class="mt-1.5 text-sm font-medium text-gray-600">Total order placed</p>
                             </div>
                             <div class="gb-icon-wrap flex h-14 w-14 shrink-0 items-center justify-center">
@@ -320,19 +320,13 @@
 
                         <div class="gb-stat-card gb-card-5 flex items-center justify-between rounded-xl px-6 py-7">
                             <div>
-                                <p class="text-3xl font-bold text-gray-900">{{ tickets_count|default:"0" }}</p>
-                                <p class="mt-1.5 text-sm font-medium text-gray-600">Opened Tickets</p>
+                                <p class="text-3xl font-bold text-gray-900">{{ cancelled_orders_count|default:"0" }}</p>
+                                <p class="mt-1.5 text-sm font-medium text-gray-600">Cancelled orders</p>
                             </div>
                             <div class="gb-icon-wrap flex h-14 w-14 shrink-0 items-center justify-center">
                                 <svg class="h-12 w-12" viewBox="0 0 64 64" fill="none">
-                                    <rect x="10" y="14" width="28" height="22" rx="10" fill="#f9a8d4"/>
-                                    <circle cx="19" cy="25" r="2" fill="#ffffff"/>
-                                    <circle cx="24" cy="25" r="2" fill="#ffffff"/>
-                                    <circle cx="29" cy="25" r="2" fill="#ffffff"/>
-                                    <rect x="26" y="28" width="28" height="22" rx="10" fill="#a855f7"/>
-                                    <circle cx="35" cy="39" r="2" fill="#ffffff"/>
-                                    <circle cx="40" cy="39" r="2" fill="#ffffff"/>
-                                    <circle cx="45" cy="39" r="2" fill="#ffffff"/>
+                                    <circle cx="32" cy="32" r="22" fill="#fca5a5"/>
+                                    <path d="M24 24l16 16M40 24L24 40" stroke="#ffffff" stroke-width="5" stroke-linecap="round"/>
                                 </svg>
                             </div>
                         </div>
@@ -354,8 +348,7 @@
                                 {% for order in orders|slice:":5" %}
                                     <div class="flex flex-wrap items-center justify-between gap-3 px-6 py-4 text-sm transition hover:bg-gray-50">
                                         <div>
-                                            <p class="font-semibold text-gray-900">Order #{{ order.order_number|default:order.id }}</p>
-                                            <p class="text-xs text-gray-500">{{ order.created_at|date:"M d, Y" }}</p>
+                                            <a href="{% url 'my_order_detail' order.order_number %}" class="font-semibold text-gray-900 hover:text-brand">Order #{{ order.order_number }}</a>
                                         </div>
                                         <span class="rounded-full bg-orange-50 px-3 py-1 text-xs font-semibold text-orange-700">
                                             {{ order.get_status_display|default:order.status }}
@@ -397,9 +390,8 @@
                                             <div class="flex flex-col gap-3 border-b border-gray-100 pb-3.5 sm:flex-row sm:items-center sm:justify-between">
                                                 <div>
                                                     <h3 class="text-sm font-bold text-gray-900">
-                                                        Order #{{ order.order_number|default:order.id }}
+                                                        <a href="{% url 'my_order_detail' order.order_number %}" class="hover:text-brand">Order #{{ order.order_number }}</a>
                                                     </h3>
-                                                    <p class="text-xs text-gray-500">{{ order.created_at|date:"M d, Y · h:i A" }}</p>
                                                 </div>
                                                 <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
                                                     <span class="rounded-full bg-gray-100 px-3 py-1 text-gray-800">
@@ -443,13 +435,13 @@
                                                 </div>
                                                 <div class="rounded-lg border border-gray-100 bg-gray-50/70 p-3 text-xs text-gray-600">
                                                     <p class="font-semibold text-gray-800">Shipping address</p>
-                                                    <p class="mt-1">{{ order.shipping_address|default:profile.address|default:"Saved account address" }}</p>
+                                                    <p class="mt-1">{{ order.address }}</p>
                                                 </div>
                                             </div>
 
                                             <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-gray-100 pt-3.5">
                                                 {% if order.status == 'pending' or order.status == 'confirmed' %}
-                                                    <form method="POST" action="/my-orders/{{ order.order_number|default:order.id }}/cancel/">
+                                                    <form method="POST" action="{% url 'cancel_order' order.order_number %}">
                                                         {% csrf_token %}
                                                         <button type="submit"
                                                                 class="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-100">

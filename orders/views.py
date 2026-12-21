@@ -22,6 +22,14 @@ DELIVERY_CHARGE_DHAKA = Decimal("60.00")
 DELIVERY_CHARGE_OUTSIDE_DHAKA = Decimal("120.00")
 PAYMENT_METHODS = {"cod", "online"}
 BUY_NOW_SESSION_KEY = "buy_now_checkout"
+MAX_ORDER_PRIMARY_KEY = (1 << 63) - 1
+TRACKING_STEPS = (
+    (Order.Status.PENDING, "Pending"),
+    (Order.Status.CONFIRMED, "Confirmed"),
+    (Order.Status.PROCESSING, "Processing"),
+    (Order.Status.SHIPPED, "Shipped"),
+    (Order.Status.DELIVERED, "Delivered"),
+)
 
 
 def _delivery_charge(city):
@@ -443,3 +451,122 @@ def payment_start(request, order_number):
         "orders/order_success.html",
         {"order": order, "payment_pending": True},
     )
+
+
+def track_order(request):
+    search_value = request.GET.get("order_number", "").strip()
+    if "order_number" in request.GET:
+        if not search_value:
+            return render(
+                request,
+                "orders/track_order.html",
+                {
+                    "search_value": "",
+                    "search_error": "Enter an order number to track.",
+                },
+            )
+        return redirect("track_order_detail", identifier=search_value)
+
+    return render(
+        request,
+        "orders/track_order.html",
+        {"search_value": ""},
+    )
+
+
+def track_order_detail(request, identifier):
+    if identifier.isascii() and identifier.isdigit():
+        normalized_id = identifier.lstrip("0") or "0"
+        order_id = int(normalized_id) if len(normalized_id) <= 19 else None
+        if order_id is not None and order_id <= MAX_ORDER_PRIMARY_KEY:
+            order = Order.objects.filter(pk=order_id).first()
+        else:
+            order = None
+    else:
+        order = Order.objects.filter(order_number=identifier).first()
+
+    context = {
+        "order": order,
+        "search_value": identifier,
+        "searched": True,
+    }
+    if order and order.status != Order.Status.CANCELLED:
+        current_step = next(
+            (
+                index
+                for index, (status, _) in enumerate(TRACKING_STEPS)
+                if status == order.status
+            ),
+            0,
+        )
+        context["tracking_steps"] = [
+            {
+                "label": label,
+                "is_current": index == current_step,
+                "is_complete": index < current_step,
+                "connector_complete": index < current_step,
+            }
+            for index, (_, label) in enumerate(TRACKING_STEPS)
+        ]
+
+    return render(request, "orders/track_order.html", context)
+
+
+@login_required
+def my_orders(request, order_number=None):
+    orders = (
+        Order.objects.filter(user=request.user)
+        .prefetch_related("items__product")
+        .order_by("-pk")
+    )
+    order = None
+    if order_number is not None:
+        order = get_object_or_404(
+            orders,
+            order_number=order_number,
+        )
+    return render(
+        request,
+        "orders/my_orders.html",
+        {"orders": orders, "order": order},
+    )
+
+
+@login_required
+@require_POST
+def cancel_order(request, order_number):
+    with transaction.atomic():
+        order = get_object_or_404(
+            Order.objects.select_for_update(),
+            user=request.user,
+            order_number=order_number,
+        )
+        if order.status not in (Order.Status.PENDING, Order.Status.CONFIRMED):
+            messages.error(request, "This order can no longer be cancelled.")
+            return redirect("my_order_detail", order_number=order.order_number)
+
+        product_quantities = {}
+        for product_id, quantity in order.items.select_for_update().values_list(
+            "product_id",
+            "quantity",
+        ):
+            product_quantities[product_id] = (
+                product_quantities.get(product_id, 0) + quantity
+            )
+
+        products = {
+            product.pk: product
+            for product in Product.objects.select_for_update()
+            .filter(pk__in=product_quantities)
+            .order_by("pk")
+        }
+        for product_id, quantity in product_quantities.items():
+            product = products[product_id]
+            product.stock += quantity
+            product.save(update_fields=["stock"])
+
+        order.status = Order.Status.CANCELLED
+        order.save(update_fields=["status"])
+
+    messages.success(request, "Order cancelled. Stock has been restored.")
+    return redirect("my_order_detail", order_number=order_number)

@@ -1,0 +1,125 @@
+{% extends "base/base.html" %}
+
+{% block title %}Track Your Order | {{ site.name|default:"GORIBER BAZAR" }}{% endblock %}
+
+{% block content %}
+<section class="border-b border-gray-100 bg-white px-4 py-10 sm:px-6 lg:px-8">
+    <div class="mx-auto flex max-w-6xl flex-col justify-between gap-6 lg:flex-row lg:items-center">
+        <div>
+            <p class="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-brand">
+                <span class="h-2 w-2 rounded-full bg-brand"></span>
+                Live order tracking
+            </p>
+            <h1 class="text-3xl font-extrabold tracking-tight text-gray-900 sm:text-4xl">Track Your Order</h1>
+            <p class="mt-2 text-sm text-gray-500 sm:text-base">Check the latest updates on your shipment progress.</p>
+        </div>
+
+        <form method="get" action="{% url 'track_order' %}" class="w-full max-w-lg">
+            <label for="order-number" class="sr-only">Order number</label>
+            <div class="flex gap-2">
+                <input
+                    id="order-number"
+                    name="order_number"
+                    type="text"
+                    value="{{ search_value }}"
+                    placeholder="Order #ES-20261220-0005"
+                    autocomplete="off"
+                    class="h-12 min-w-0 flex-1 rounded-lg border border-gray-200 bg-gray-50 px-4 text-sm text-gray-800 outline-none transition placeholder:text-gray-400 focus:border-brand focus:bg-white focus:ring-2 focus:ring-brand/20"
+                >
+                <button type="submit" class="h-12 rounded-lg bg-brand px-6 text-sm font-bold text-white shadow-sm transition hover:bg-brandHover focus:outline-none focus:ring-2 focus:ring-brand focus:ring-offset-2">
+                    Search
+                </button>
+            </div>
+            {% if search_error %}
+                <p class="mt-2 text-sm font-medium text-red-600" role="alert">{{ search_error }}</p>
+            {% endif %}
+        </form>
+    </div>
+</section>
+
+<section class="min-h-[52vh] bg-[#F6F8FB] px-4 py-10 sm:px-6 sm:py-14 lg:px-8">
+    <div class="mx-auto max-w-4xl">
+        {% if order %}
+            <article class="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-[0_16px_45px_rgba(15,23,42,0.08)]">
+                <div class="flex flex-wrap items-center justify-between gap-4 border-b border-gray-100 px-5 py-5 sm:px-8">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-gray-400">Order number</p>
+                        <h2 class="mt-1 text-lg font-extrabold text-gray-900 sm:text-xl">#{{ order.order_number }}</h2>
+                    </div>
+                    {% if order.status == "cancelled" %}
+                        <span class="inline-flex items-center gap-2 rounded-full bg-red-50 px-4 py-2 text-sm font-bold text-red-700">
+                            <i class="fa-solid fa-circle-xmark" aria-hidden="true"></i>
+                            Cancelled
+                        </span>
+                    {% else %}
+                        <span class="inline-flex items-center gap-2 rounded-full bg-orange-50 px-4 py-2 text-sm font-bold text-orange-700">
+                            <span class="h-2 w-2 animate-pulse rounded-full bg-brand"></span>
+                            {{ order.get_status_display }}
+                        </span>
+                    {% endif %}
+                </div>
+
+                <div class="p-5 sm:p-8">
+                    {% if order.status == "cancelled" %}
+                        <div class="flex flex-col items-center rounded-xl border border-red-100 bg-red-50 px-5 py-9 text-center sm:py-12" role="status">
+                            <span class="flex h-14 w-14 items-center justify-center rounded-full bg-white text-2xl text-red-500 shadow-sm">
+                                <i class="fa-solid fa-ban" aria-hidden="true"></i>
+                            </span>
+                            <h3 class="mt-4 text-xl font-extrabold text-gray-900">This order was cancelled</h3>
+                            <p class="mt-2 max-w-md text-sm leading-6 text-gray-600">This order is no longer being processed. Search another order number to check its status.</p>
+                        </div>
+                    {% else %}
+                        <div class="mb-7">
+                            <h3 class="text-base font-bold text-gray-900">Shipment progress</h3>
+                            <p class="mt-1 text-sm text-gray-500">Your order is currently at the <span class="font-bold text-brand">{{ order.get_status_display }}</span> stage.</p>
+                        </div>
+
+                        <div class="overflow-x-auto pb-2">
+                            <ol class="flex min-w-[600px] pt-1" aria-label="Order tracking timeline">
+                                {% for step in tracking_steps %}
+                                    <li class="relative flex-1 text-center">
+                                        {% if not forloop.last %}
+                                            <span class="absolute left-1/2 top-4 z-0 h-1 w-full {% if step.connector_complete %}bg-emerald-500{% else %}bg-gray-200{% endif %}" aria-hidden="true"></span>
+                                        {% endif %}
+                                        <span class="relative z-10 mx-auto flex h-9 w-9 items-center justify-center rounded-full border-2 text-sm font-bold transition
+                                            {% if step.is_current %}border-brand bg-brand text-white ring-4 ring-orange-100
+                                            {% elif step.is_complete %}border-emerald-500 bg-emerald-500 text-white
+                                            {% else %}border-gray-200 bg-white text-gray-400{% endif %}">
+                                            {% if step.is_complete %}
+                                                <i class="fa-solid fa-check" aria-hidden="true"></i>
+                                            {% else %}
+                                                {{ forloop.counter }}
+                                            {% endif %}
+                                        </span>
+                                        <span class="mt-3 block text-xs font-semibold sm:text-sm {% if step.is_current %}text-brand{% elif step.is_complete %}text-emerald-700{% else %}text-gray-400{% endif %}">
+                                            {{ step.label }}
+                                            {% if step.is_current %}<span class="mt-1 block text-[10px] font-bold uppercase tracking-wider">Current status</span>{% endif %}
+                                        </span>
+                                    </li>
+                                {% endfor %}
+                            </ol>
+                        </div>
+                    {% endif %}
+                </div>
+            </article>
+        {% elif searched %}
+            <div class="mx-auto flex max-w-md flex-col items-center rounded-2xl bg-white px-7 py-10 text-center shadow-[0_16px_45px_rgba(15,23,42,0.08)] sm:px-12 sm:py-14">
+                <span class="flex h-16 w-16 items-center justify-center rounded-full bg-orange-50 text-2xl text-brand">
+                    <i class="fa-solid fa-box-open" aria-hidden="true"></i>
+                </span>
+                <h2 class="mt-5 text-xl font-extrabold text-gray-900">Order Not Found</h2>
+                <p class="mt-2 text-sm leading-6 text-gray-500">We couldn't find an order with that number. Please double-check and try again.</p>
+                <a href="{% url 'home' %}" class="mt-6 inline-flex min-h-11 items-center justify-center rounded-lg bg-brand px-6 text-sm font-bold text-white transition hover:bg-brandHover">Back to Shopping</a>
+            </div>
+        {% else %}
+            <div class="mx-auto flex max-w-md flex-col items-center rounded-2xl bg-white px-7 py-10 text-center shadow-[0_16px_45px_rgba(15,23,42,0.08)] sm:px-12 sm:py-14">
+                <span class="flex h-16 w-16 items-center justify-center rounded-full bg-orange-50 text-2xl text-brand">
+                    <i class="fa-solid fa-box" aria-hidden="true"></i>
+                </span>
+                <h2 class="mt-5 text-xl font-extrabold text-gray-900">Find your order</h2>
+                <p class="mt-2 text-sm leading-6 text-gray-500">Enter the order number from your confirmation to see its latest status.</p>
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
