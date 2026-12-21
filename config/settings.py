@@ -154,6 +154,9 @@ CLOUDINARY_STORAGE = {
     'API_SECRET': os.environ.get('CLOUDINARY_API_SECRET'),
 }
 
+# Required for django-cloudinary-storage==0.3.0 compatibility with Django 6.x
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+
 if not DEBUG:
     STORAGES = {
         'default': {
