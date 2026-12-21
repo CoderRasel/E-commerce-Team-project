@@ -155,7 +155,7 @@ CLOUDINARY_STORAGE = {
 }
 
 # Required for django-cloudinary-storage==0.3.0 compatibility with Django 6.x
-STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedStaticFilesStorage'
 
 if not DEBUG:
     STORAGES = {
@@ -163,7 +163,7 @@ if not DEBUG:
             'BACKEND': 'cloudinary_storage.storage.MediaCloudinaryStorage',
         },
         'staticfiles': {
-            'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+            'BACKEND': 'whitenoise.storage.CompressedStaticFilesStorage',
         },
     }
 
