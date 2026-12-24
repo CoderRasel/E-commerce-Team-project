@@ -239,7 +239,7 @@ We are a **10-member team** working on a single repository using a fork-and-pull
 | **Farah** | Checkout and Order Creation | `@github-username` |
 | **Oman** | Payment (COD + SSLCommerz) | `@github-username` |
 | **Noman** | Customer Orders | `@github-username` |
-| **Rasel** | Admin Catalog and Admin Dashboard | `coderrasel` |
+| **Rasel** | Admin Catalog and Admin Dashboard | `@coderrasel` |
 | **Borsha** | Templates Monitor and Checkout/Order QA | `@github-username` |
 
 🏫 Developed as a team project at **Mymensingh Polytechnic Institute** — Computer Science & Technology (CST).
